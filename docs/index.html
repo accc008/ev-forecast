@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EV-Forecast 3D Studio</title>
+<meta name="claude:search" content="An interactive 3D electric vehicle studio using illustrative data. Spin a concept car with its battery pack, change battery size, charge, speed and temperature to see range, or switch to an EV adoption forecast with scenario sliders.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e9eef3;--panel:#fff;--ink:#1d2945;--mute:#5d6b85;--line:#d7dfe9;--accent:#2450d8;--nav:#35426a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#101b2e;--panel:#182842;--ink:#eaf1fb;--mute:#a5b6d0;--line:#304565;--accent:#7b9cff;--nav:#22315a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#101b2e;--panel:#182842;--ink:#eaf1fb;--mute:#a5b6d0;--line:#304565;--accent:#7b9cff;--nav:#22315a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Bricolage Grotesque',system-ui,sans-serif;font-size:14px;display:grid;grid-template-columns:200px minmax(0,1fr)}
+header{grid-column:1/-1;background:var(--nav);color:#fff;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;padding:12px 20px}
+h1{font-size:1.25rem;margin:0}h2{font-size:.95rem;margin:0 0 8px;display:flex;justify-content:space-between;gap:8px}
+nav{display:flex;gap:8px}header button{color:#fff;border-color:#ffffff55}
+button{font:inherit;background:none;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+#fleet{background:var(--panel);border-right:1px solid var(--line);padding:16px 10px}
+#fleet button{display:flex;justify-content:space-between;width:100%;margin-bottom:6px;text-align:left}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;padding:14px;align-content:start}
+section,aside{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;min-width:0}
+.k{grid-column:span 2}.k h2 b{font-size:1.5rem}
+.view{grid-column:span 4;position:relative;padding:0;min-height:420px}
+#stage{position:absolute;inset:0;touch-action:none;cursor:grab}canvas{display:block}
+.hint{position:absolute;left:12px;bottom:8px;margin:0;color:var(--mute);font-size:.8rem}
+aside{grid-column:span 2}.half{grid-column:span 3;overflow-x:auto}
+label{display:block;margin:10px 0}label b{float:right}input{width:100%;accent-color:var(--accent)}
+.row{display:flex;gap:6px;flex-wrap:wrap}.big,#year{font-size:2.4rem;font-weight:700}
+.spec{display:grid;grid-template-columns:1fr auto;gap:4px}.spec dd{margin:0;font-weight:700}
+ul{list-style:none;padding:0}li{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}li i{width:10px;height:10px}li span{flex:1}
+small{display:block;color:var(--mute)}svg{display:block;width:100%;height:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:400}
+.mix{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.donut{width:130px;height:130px;border-radius:50%;background:conic-gradient(#19c99a 0 58%,#7f93cc 0 83%,#e59a12 0);display:grid;place-items:center}
+.donut b{background:var(--panel);width:92px;height:92px;border-radius:50%;display:grid;place-items:center;font-size:1.6rem}
+[hidden]{display:none!important}
+@media(max-width:900px){body{grid-template-columns:1fr}#fleet{border-right:0}.grid>*{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header><h1>EV-Forecast 3D Studio</h1><nav><button id="tcar" aria-pressed="true">Car and battery</button><button id="tfc" aria-pressed="false">Adoption forecast</button><button id="tfit" aria-pressed="false">Model fit</button></nav></header>
+<div id="fleet"></div>
+<main class="grid">
+<section class="k"><h2>Battery health <b id="k1"></b></h2><div id="s1"></div></section>
+<section class="k"><h2>Charge now <b id="k2"></b></h2><div id="s2"></div></section>
+<section class="k"><h2>Energy use, Wh/km <b id="k3"></b></h2><div id="s3"></div></section>
+<section class="view"><div id="stage" tabindex="0" aria-label="3D view. Use arrow keys to rotate."></div><p class="hint">Drag to rotate, Ctrl and scroll to zoom</p></section>
+<aside>
+<div id="cp">
+<small>Battery pack</small>
+<div class="row" id="packs"></div>
+<div class="big" id="range"></div>
+<small id="use"></small>
+<label>State of charge <b></b><input type="range" id="soc" min="5" max="100" value="80"></label>
+<label>Cruising speed, km/h <b></b><input type="range" id="spd" min="30" max="140" value="70"></label>
+<label>Outside temperature, °C <b></b><input type="range" id="tmp" min="-5" max="48" value="30"></label>
+<small>Range at each speed</small>
+<svg id="curve" viewBox="0 0 270 100" role="img" aria-label="Range against speed"></svg>
+<dl class="spec" id="specs"></dl>
+<button id="spin">Pause rotation</button>
+<small>A concept car with illustrative specifications, not a real model.</small>
+</div>
+<div id="fp" hidden>
+<label>Purchase incentives <b></b><input type="range" id="inc" min="0" max="100" value="50"></label>
+<label>Charger rollout <b></b><input type="range" id="chg" min="0" max="100" value="50"></label>
+<label>Battery price fall <b></b><input type="range" id="bat" min="0" max="100" value="50"></label>
+<button id="reset">Reset scenario</button>
+<label>Forecast year<input type="range" id="yr" min="2027" max="2035" value="2030"></label>
+<div id="year"></div>
+<small>EV share of new sales by segment</small>
+<ul id="list"></ul>
+<small>Illustrative model, not real market data. Thin lines show the low and high range.</small>
+</div>
+<!-- EV_FORECAST_FIT_WIRED -->
+<div id="fp_fit" hidden>
+  <small>2024-2025 panel holdout (HistGBR)</small>
+  <div class="big" id="fit_mae">MAE 67.43</div>
+  <small id="fit_meta">R² 0.6131 · 20 rows · battery_kwh r = 0.8303</small>
+  <dl class="spec" id="fit_specs"></dl>
+  <img id="fit_img" src="./diagnostics.png" alt="Model fit diagnostics" style="width:100%;border-radius:6px;margin:10px 0;border:1px solid var(--line)" hidden>
+  <small id="fit_src">Source: reports/panel_summary.csv</small>
+</div>
+</aside>
+<section class="half"><h2>Fleet by vehicle type</h2><div class="mix"><div class="donut"><b>120</b></div><div>Cars: 70<br>Two-wheelers: 30<br>Buses: 20</div></div></section>
+<section class="half"><h2>Savings this year against petrol and diesel</h2><table><tr><td>Fuel cost saved</td><th>₹18.4 lakh</th></tr><tr><td>CO₂ avoided</td><th>96 tonnes</th></tr><tr><td>Maintenance saved</td><th>₹3.1 lakh</th></tr></table></section>
+<section class="half"><h2>Alerts</h2><table><tr><th>Vehicle</th><th>Issue</th><th>Days open</th></tr><tr><td>Car 02</td><td>Low charge</td><td>1</td></tr><tr><td>Bus 01</td><td>High battery temperature</td><td>3</td></tr><tr><td>Scooter 01</td><td>Cell imbalance</td><td>6</td></tr></table></section>
+<section class="half"><h2>Charging schedule</h2><table><tr><th>Vehicle</th><th>Charger</th><th>Start</th></tr><tr><td>Car 02</td><td>Fast bay 1</td><td>13:00</td></tr><tr><td>Bus 01</td><td>Depot</td><td>22:00</td></tr><tr><td>Car 01</td><td>Office bay 3</td><td>23:30</td></tr></table></section>
+<small class="half">All fleet data is sample data.</small>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+// name, colour, midpoint year, steepness, ceiling %
+const S=[['Three-wheelers','#0f9f8f',2027,.55,95],['Two-wheelers','#2f62e8',2029.5,.55,85],['Buses','#e59a12',2030.5,.45,75],['Cars','#d23c7d',2032,.5,65]];
+const Y=[...Array(9)].map((_,i)=>2027+i);
+const share=(s,y,shift=0)=>{const push=(+$('inc').value-50)*.025+(+$('chg').value-50)*.02+(+$('bat').value-50)*.03;return s[4]/(1+Math.exp(-s[3]*(y-s[2]+push*.9+shift)))};
+const stage=$('stage');
+let renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){stage.innerHTML='<p style="margin:90px 24px">3D could not start in this browser. The figures in the side panel still work.</p>'}
+let scene,cam,group,marker,th=-.6,ph=1.05,dist=19;
+const X=y=>(y-2031)*1.4, Z=i=>(i-1.5)*2.3, H=v=>v*.06;
+function label(text,x,y,z,color){const c=document.createElement('canvas');c.width=512;c.height=64;const g=c.getContext('2d');g.font='700 36px sans-serif';g.textAlign='center';g.fillStyle=color;g.fillText(text,256,44);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));s.scale.set(5,.625,1);s.position.set(x,y,z);group.add(s)}
+function build(){
+ if(!renderer)return;
+ group.traverse(o=>{o.geometry&&o.geometry.dispose();if(o.material){o.material.map&&o.material.map.dispose();o.material.dispose()}});
+ group.clear();
+ const css=getComputedStyle(document.documentElement),ink=css.getPropertyValue('--ink').trim(),line=css.getPropertyValue('--line').trim();
+ const grid=new THREE.GridHelper(16,16,line,line);grid.position.y=-.01;group.add(grid);
+ S.forEach((s,i)=>{
+  const shape=new THREE.Shape();shape.moveTo(X(2027),0);
+  for(let y=2027;y<=2035.01;y+=.25)shape.lineTo(X(y),H(share(s,y)));
+  shape.lineTo(X(2035),0);
+  const m=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:.8,bevelEnabled:false}),new THREE.MeshLambertMaterial({color:s[1],transparent:true,opacity:.9}));
+  m.position.z=Z(i)-.4;group.add(m);
+  [-1.2,1.2].forEach(d=>{const pts=Y.map(y=>new THREE.Vector3(X(y),H(share(s,y,d)),Z(i)));group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:s[1]})))});
+  label(s[0],X(2035)+2.2,.4,Z(i),ink);
+ });
+ [2027,2029,2031,2033,2035].forEach(y=>label(String(y),X(y),.1,5.4,ink));
+ marker=new THREE.Mesh(new THREE.BoxGeometry(.06,6,9.4),new THREE.MeshBasicMaterial({color:ink,transparent:true,opacity:.14,depthWrite:false}));
+ marker.position.set(X(+$('yr').value),3,0);group.add(marker);
+ draw();
+}
+var mode='car';
+function draw(){if(!renderer)return;const car=mode==='car',d=dist*(car?.75:1)*Math.max(1,1.25/cam.aspect);cam.position.set(d*Math.sin(ph)*Math.sin(th),d*Math.cos(ph)+1,d*Math.sin(ph)*Math.cos(th));cam.lookAt(0,car?1.2:1.8,0);renderer.render(scene,cam)}
+function panel(){
+ const y=+$('yr').value;$('year').textContent=y;
+ ['inc','chg','bat'].forEach(id=>$(id).parentNode.querySelector('b').textContent=$(id).value);
+ $('list').innerHTML=S.map(s=>`<li><i style="background:${s[1]}"></i><span>${s[0]}</span><b>${share(s,y).toFixed(0)}%</b></li>`).join('');
+}
+function update(){panel();build()}
+if(renderer){
+ scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(42,1,.1,200);group=new THREE.Group();scene.add(group,new THREE.AmbientLight(0xffffff,.65));
+ const l=new THREE.DirectionalLight(0xffffff,.55);l.position.set(3,10,6);scene.add(l);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));stage.appendChild(renderer.domElement);
+ new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();draw()}).observe(stage);
+ const turn=(a,b)=>{th+=a;ph=Math.min(1.45,Math.max(.35,ph+b));draw()};
+ let p=null;
+ stage.onpointerdown=e=>{p=[e.clientX,e.clientY];stage.setPointerCapture(e.pointerId)};
+ stage.onpointermove=e=>{if(!p)return;turn(-(e.clientX-p[0])*.006,-(e.clientY-p[1])*.005);p=[e.clientX,e.clientY]};
+ stage.onpointerup=stage.onpointercancel=()=>p=null;
+ stage.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();dist=Math.min(32,Math.max(11,dist+e.deltaY*.01));draw()},{passive:false});
+ stage.onkeydown=e=>{const k={ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowUp:[0,-.08],ArrowDown:[0,.08]}[e.key];if(k){e.preventDefault();turn(...k)}};
+}
+document.querySelectorAll('input').forEach(i=>i.oninput=update);
+$('reset').onclick=()=>{['inc','chg','bat'].forEach(id=>$(id).value=50);update()};
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',build);
+new MutationObserver(build).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+update();
+// name, kWh, motor kW, peak DC kW, 0-100 s, kg
+const P=[['40 kWh',40,110,60,8.9,1450],['60 kWh',60,150,100,7.1,1620],['80 kWh',80,250,150,5.2,1850]];
+let pack=1,spinning=!matchMedia('(prefers-reduced-motion:reduce)').matches,cells=[],wheels=[],car;
+const use=(v,t)=>(88+.009*v*v+Math.abs(t-22)*1.3)*(1+(P[pack][5]-1620)/4000);
+const km=(v,t,soc)=>P[pack][1]*.94*soc/100/use(v,t)*1000;
+if(renderer){
+ car=new THREE.Group();scene.add(car);
+ const mat=(c,o=1)=>new THREE.MeshPhongMaterial({color:c,transparent:o<1,opacity:o,depthWrite:o===1,shininess:90});
+ const add=(g,m,x=0,y=0,z=0)=>{const q=new THREE.Mesh(g,m);q.position.set(x,y,z);car.add(q);return q};
+ const solid=(pts,depth,m)=>{const s=new THREE.Shape();s.moveTo(...pts[0]);pts.slice(1).forEach(p=>p.length>2?s.quadraticCurveTo(...p):s.lineTo(...p));const g=new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelSize:.12,bevelThickness:.15,bevelSegments:4,curveSegments:24});add(g,m,0,0,-depth/2);const edge=new THREE.LineSegments(new THREE.EdgesGeometry(g,35),new THREE.LineBasicMaterial({color:0x5b8cff,transparent:true,opacity:.6}));edge.position.z=-depth/2;car.add(edge)};
+ solid([[-4,.8],[4,.8],[4.2,1.5,4,1.75],[2.6,2.1,1.6,2.15],[-3.3,2.2],[-4.2,2.1,-4,.8]],3,mat(0x2f62e8,.28));
+ solid([[-3,2.3],[1.4,2.3],[.2,3.3,-.9,3.3],[-2.3,3.3,-3,2.3]],2.6,mat(0x9fd4ff,.25));
+ add(new THREE.BoxGeometry(4,.12,2.7),mat(0x33405a),0,.78);
+ for(let i=0;i<12;i++)cells.push(add(new THREE.BoxGeometry(.56,.34,1.2),mat(0x23d18b),-1.6+Math.floor(i/2)*.64,1.02,i%2?.66:-.66));
+ [-2.8,2.8].forEach(x=>{add(new THREE.CylinderGeometry(.45,.45,1.4,20),mat(0xe59a12),x,.95).rotation.x=Math.PI/2;[-1.7,1.7].forEach(z=>{const w=new THREE.Group();w.position.set(x,.8,z);w.add(new THREE.Mesh(new THREE.TorusGeometry(.62,.2,14,36),mat(0x151b27)));for(let k=0;k<5;k++){const sp=new THREE.Mesh(new THREE.BoxGeometry(.09,1.1,.1),mat(0xc8d4e6));sp.rotation.z=k*Math.PI/5;w.add(sp)}car.add(w);wheels.push(w)})});
+ add(new THREE.BoxGeometry(.1,.18,2.4),new THREE.MeshBasicMaterial({color:0xfff2b0}),4.22,1.5);
+ add(new THREE.BoxGeometry(.1,.18,2.6),new THREE.MeshBasicMaterial({color:0xff4060}),-4.2,1.8);
+ const floor=add(new THREE.RingGeometry(5,5.12,90),new THREE.MeshBasicMaterial({color:0x5b8cff,side:THREE.DoubleSide}));floor.rotation.x=-Math.PI/2;
+}
+function dash(){
+ const soc=+$('soc').value,v=+$('spd').value,t=+$('tmp').value,p=P[pack];
+ ['soc','spd','tmp'].forEach(id=>$(id).parentNode.querySelector('b').textContent=$(id).value+(id==='soc'?'%':''));
+ $('range').textContent=Math.round(km(v,t,soc))+' km';
+ $('use').textContent='Estimated range, using '+Math.round(use(v,t))+' Wh per km';
+ $('packs').innerHTML=P.map((q,i)=>`<button aria-pressed="${i===pack}" data-i="${i}">${q[0]}</button>`).join('');
+ $('specs').innerHTML=[['Motor power',p[2]+' kW'],['0 to 100 km/h',p[4]+' s'],['Peak DC charging',p[3]+' kW'],['10 to 80% charge','about '+Math.round(p[1]*.7/(p[3]*.7)*60)+' min'],['Kerb weight',p[5]+' kg']].map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+ const top=km(30,22,100)*1.05,px=s=>10+(s-30)*250/110,py=r=>85-r/top*75;
+ let d='';for(let s=30;s<=140;s+=5)d+=(d?'L':'M')+px(s)+' '+py(km(s,t,soc));
+ $('curve').innerHTML=`<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="3"/><circle cx="${px(v)}" cy="${py(km(v,t,soc))}" r="5" fill="var(--ink)"/><g fill="var(--mute)" font-size="10"><text x="10" y="98">30 km/h</text><text x="222" y="98">140 km/h</text></g>`;
+ cells.forEach((c,i)=>{const on=i<Math.round(soc/100*12);c.material.color.set(on?(soc<20?0xff5a5a:0x23d18b):0x596579)});
+ draw();
+}
+function show(m){mode=m;const c=m==='car';$('cp').hidden=!c;$('fp').hidden=c;$('tcar').setAttribute('aria-pressed',c);$('tfc').setAttribute('aria-pressed',!c);if(car){car.visible=c;group.visible=!c}draw()}
+$('tcar').onclick=()=>show('car');$('tfc').onclick=()=>show('fc');
+['soc','spd','tmp'].forEach(id=>$(id).oninput=dash);
+$('packs').onclick=e=>{if(e.target.dataset.i){pack=+e.target.dataset.i;dash()}};
+const spinText=()=>$('spin').textContent=spinning?'Pause rotation':'Start rotation';
+$('spin').onclick=()=>{spinning=!spinning;spinText()};spinText();
+dash();show('car');
+// name, pack index, charge %, health %
+const F=[['Car 01',1,80,94],['Car 02',0,18,89],['Bus 01',2,55,91],['Scooter 01',0,67,86]];
+let sel=0;
+const spark=(c,base)=>{const p=[...Array(12)].map((_,i)=>(i*24)+' '+(30-Math.sin(i*.8+base)*9-i*.8).toFixed(1));return `<svg viewBox="0 0 264 48" aria-hidden="true"><path d="M${p.join('L')}" fill="none" stroke="${c}" stroke-width="2"/></svg>`};
+function kpi(){
+ $('k1').textContent=F[sel][3]+'%';$('k2').textContent=$('soc').value+'%';$('k3').textContent=Math.round(use(+$('spd').value,+$('tmp').value));
+ ['#19a9d8','#a45cd6','#19c99a'].forEach((c,i)=>$('s'+(i+1)).innerHTML=spark(c,sel+i*2));
+ $('fleet').innerHTML='<h2>Fleet</h2>'+F.map((v,i)=>`<button data-i="${i}" aria-pressed="${i===sel}">${v[0]}<span>${v[2]<20?'Low':'OK'}</span></button>`).join('');
+}
+$('fleet').onclick=e=>{const b=e.target.closest('button');if(!b)return;sel=+b.dataset.i;pack=F[sel][1];$('soc').value=F[sel][2];show('car');dash();kpi()};
+['soc','spd','tmp'].forEach(id=>$(id).addEventListener('input',kpi));
+$('packs').addEventListener('click',kpi);
+kpi();
+(function tick(){requestAnimationFrame(tick);if(mode==='car'&&spinning&&renderer){th+=.004;wheels.forEach(w=>w.rotation.z-=+$('spd').value*.0012);draw()}})();
+</script>
+
+<script>
+(async function(){
+  const tfit = document.getElementById('tfit'), fitPanel = document.getElementById('fp_fit');
+  const cp = document.getElementById('cp'), fp = document.getElementById('fp');
+  const tcar = document.getElementById('tcar'), tfc = document.getElementById('tfc');
+  if (!tfit || !fitPanel) return;
+
+  let d = {
+    holdout_rows: 20, test_mae: 67.43, test_r2: 0.6131,
+    train_mae: 46.98, alt_test_mae: 68.39, lag1_mae: 180.66,
+    battery_kwh_r: 0.8303, rows: [], has_diagnostics: false, source: 'reports/panel_summary.csv'
+  };
+  try {
+    const res = await fetch('./holdout-metrics.json', {cache: 'no-store'});
+    if (res.ok) d = await res.json();
+  } catch (_) {}
+
+  document.getElementById('fit_mae').textContent = `MAE ${d.test_mae}`;
+  document.getElementById('fit_meta').textContent =
+    `R² ${d.test_r2} · ${d.holdout_rows} rows · battery_kwh r = ${d.battery_kwh_r}`;
+  document.getElementById('fit_specs').innerHTML = [
+    ['Train MAE', d.train_mae],
+    ['Test MAE (alt)', d.alt_test_mae],
+    ['Lag-1 baseline MAE', d.lag1_mae],
+    ['Overfit gap', (d.alt_test_mae - d.train_mae).toFixed(2)],
+    ['CSV rows parsed', d.rows.length]
+  ].map(([k,v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  const img = document.getElementById('fit_img');
+  if (img && d.has_diagnostics) img.hidden = false;
+  document.getElementById('fit_src').textContent = `Source: ${d.source}`;
+
+  const showFit = () => {
+    cp.hidden = true; fp.hidden = true; fitPanel.hidden = false;
+    tcar.setAttribute('aria-pressed','false');
+    tfc.setAttribute('aria-pressed','false');
+    tfit.setAttribute('aria-pressed','true');
+  };
+  const hideFit = () => { fitPanel.hidden = true; tfit.setAttribute('aria-pressed','false'); };
+  tfit.addEventListener('click', showFit);
+  tcar.addEventListener('click', hideFit);
+  tfc.addEventListener('click', hideFit);
+})();
+</script>
+
+</body>
+</html>
