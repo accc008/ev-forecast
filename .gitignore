@@ -6,3 +6,7 @@ __pycache__/
 .ipynb_checkpoints/
 data/*.csv
 ev-forecast-freeze.zip
+reports/*.png
+!reports/diagnostics.png
+!reports/diagnostics.png
+!reports/panel_summary.csv

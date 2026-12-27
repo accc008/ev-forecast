@@ -1,0 +1,183 @@
+{
+  "model": "HistGBR",
+  "holdout_rows": 20,
+  "holdout_period": "2024-2025",
+  "test_mae": 67.43,
+  "test_r2": 0.6131,
+  "train_mae": 46.98,
+  "alt_test_mae": 68.39,
+  "lag1_mae": 180.66,
+  "battery_kwh_r": 0.8303,
+  "source": "reports/panel_summary.csv",
+  "has_diagnostics": true,
+  "columns": [
+    "country",
+    "release_year",
+    "mean_price_usd",
+    "lag1_price",
+    "train_mean_price",
+    "pred_price_usd"
+  ],
+  "rows": [
+    {
+      "country": "Canada",
+      "release_year": "2024",
+      "mean_price_usd": "30924.90175042349",
+      "lag1_price": "30474.02482678984",
+      "train_mean_price": "30515.33",
+      "pred_price_usd": "30692.68"
+    },
+    {
+      "country": "Canada",
+      "release_year": "2025",
+      "mean_price_usd": "30461.123694337548",
+      "lag1_price": "30924.90175042349",
+      "train_mean_price": "30515.33",
+      "pred_price_usd": "30449.12"
+    },
+    {
+      "country": "China",
+      "release_year": "2024",
+      "mean_price_usd": "30452.548638132295",
+      "lag1_price": "30320.23068432671",
+      "train_mean_price": "30515.33",
+      "pred_price_usd": "30377.8"
+    },
+    {
+      "country": "China",
+      "release_year": "2025",
+      "mean_price_usd": "30553.43595505618",
+      "lag1_price": "30452.548638132295",
+      "train_mean_price": "30515.33",
+      "pred_price_usd": "30569.2"
+    },
+    {
+      "country": "France",
+      "release_year": "2024",
+      "mean_price_usd": "30538.13243546577",
+      "lag1_price": "30433.438792621575",
+      "train_mean_price": "30515.33",
+      "pred_price_usd": "30557.01"
+    },
+    {
+      "country": "France",
+      "release_year": "2025",
+      "mean_price_usd": "30313.957434733256",
+      "lag1_price": "30538.13243546577",
+      "train_mean_price": "30515.33",
+      "pred_price_usd": "30503.67"
+    },
+    {
+      "country": "Germany",
+      "release_year": "2024",
+      "mean_price_usd": "30546.66466083151",
+      "lag1_price": "30509.564204545455",
+      "train_mean_price": "30515.33",
+      "pred_price_usd": "30472.27"
+    },
+    {
+      "country": "Germany",
+      "release_year": "2025",
+      "mean_price_usd": "30527.616695059623",
+      "lag1_price": "30546.66466083151",
+      "train_mean_price": "30515.33",
+      "pred_price_usd": "30574.91"
+    },
+    {
+      "country": "India",
+      "release_year": "2024",
+      "mean_price_usd": "30635.0",
+      "lag1_price": "30282.633882888003",
+      "train_mean_price": "30515.33",
+      "pred_price_usd": "30562.22"
+    },
+    {
+      "country": "India",
+      "release_year": "2025",
+      "mean_price_usd": "30637.793160507445",
+      "lag1_price": "30635.0",
+      "train_mean_price": "30515.33",
+      "pred_price_usd": "30548.55"
+    },
+    {
+      "country": "Japan",
+      "release_year": "2024",
+      "mean_price_usd": "30310.76620498615",
+      "lag1_price": "30326.4914187643",
+      "train_mean_price": "30515.33",
+      "pred_price_usd": "30435.56"
+    },
+    {
+      "country": "Japan",
+      "release_year": "2025",
+      "mean_price_usd": "30656.62122905028",
+      "lag1_price": "30310.76620498615",
+      "train_mean_price": "30515.33",
+      "pred_price_usd": "30644.32"
+    },
+    {
+      "country": "Norway",
+      "release_year": "2024",
+      "mean_price_usd": "30367.990233315246",
+      "lag1_price": "30537.89485334809",
+      "train_mean_price": "30515.33",
+      "pred_price_usd": "30358.88"
+    },
+    {
+      "country": "Norway",
+      "release_year": "2025",
+      "mean_price_usd": "30440.590643274852",
+      "lag1_price": "30367.990233315246",
+      "train_mean_price": "30515.33",
+      "pred_price_usd": "30375.62"
+    },
+    {
+      "country": "South Korea",
+      "release_year": "2024",
+      "mean_price_usd": "30545.092766427388",
+      "lag1_price": "30435.506917542887",
+      "train_mean_price": "30515.33",
+      "pred_price_usd": "30538.33"
+    },
+    {
+      "country": "South Korea",
+      "release_year": "2025",
+      "mean_price_usd": "30752.397740112996",
+      "lag1_price": "30545.092766427388",
+      "train_mean_price": "30515.33",
+      "pred_price_usd": "30702.53"
+    },
+    {
+      "country": "UK",
+      "release_year": "2024",
+      "mean_price_usd": "30447.385331143952",
+      "lag1_price": "30632.71075740944",
+      "train_mean_price": "30515.33",
+      "pred_price_usd": "30387.17"
+    },
+    {
+      "country": "UK",
+      "release_year": "2025",
+      "mean_price_usd": "30587.075309306078",
+      "lag1_price": "30447.385331143952",
+      "train_mean_price": "30515.33",
+      "pred_price_usd": "30551.08"
+    },
+    {
+      "country": "USA",
+      "release_year": "2024",
+      "mean_price_usd": "30411.765063571034",
+      "lag1_price": "30775.39311900733",
+      "train_mean_price": "30515.33",
+      "pred_price_usd": "30310.14"
+    },
+    {
+      "country": "USA",
+      "release_year": "2025",
+      "mean_price_usd": "30527.395913859746",
+      "lag1_price": "30411.765063571034",
+      "train_mean_price": "30515.33",
+      "pred_price_usd": "30471.53"
+    }
+  ]
+}
